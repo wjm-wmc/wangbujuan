@@ -271,6 +271,17 @@
         { id: "w2", name: "沪深300", value: "", chg: "", note: "" },
         { id: "w3", name: "自选票", value: "", chg: "", note: "" }
       ],
+      zd: {
+        examDate: "2027-11-06",
+        score: 0,
+        phases: [
+          { id: "zp0", label: "0 摸底（2026.12）", note: "近两年真题裸做一遍，记下底分，定固定时段", done: false },
+          { id: "zp1", label: "1 专业基础打底（2027.01–05）", note: "电路 → 模电数电 → 电气工程基础；章节题", done: false },
+          { id: "zp2", label: "2 公共基础（2027.03–08）", note: "高数 / 线代 / 概率 + 物理、电工电子、工程经济、法规", done: false },
+          { id: "zp3", label: "3 真题成套（2027.09–10）", note: "近 8–10 年真题按年份成套，错题回课本", done: false },
+          { id: "zp4", label: "4 冲刺（考前 3 周）", note: "只看错题本 + 公式卡，不开新知识点", done: false }
+        ]
+      },
       idc: 100
     };
   };
@@ -289,11 +300,19 @@
           ["tasks", "subjects", "logs", "targets", "certs", "timeline", "weights", "sleeps", "trainings", "watch", "milestones"].forEach((k) => { if (!Array.isArray(state[k])) state[k] = base[k]; });
           if (!state.infoDone || typeof state.infoDone !== "object") state.infoDone = base.infoDone;
           if (typeof state.idc !== "number") state.idc = 100;
+          normalizeZd(base);
           return;
         }
       }
     } catch (e) { /* 数据损坏就回到初始状态 */ }
     state = defaultState();
+  }
+
+  function normalizeZd(base) {
+    if (!state.zd || typeof state.zd !== "object") state.zd = base.zd;
+    if (!Array.isArray(state.zd.phases)) state.zd.phases = base.zd.phases;
+    if (!state.zd.examDate) state.zd.examDate = base.zd.examDate;
+    if (typeof state.zd.score !== "number") state.zd.score = 0;
   }
 
   function save() {
@@ -391,15 +410,17 @@
   const VIEWS = [
     ["today", "今天", "01"],
     ["study", "学习", "02"],
-    ["job", "求职线", "03"],
-    ["body", "身体", "04"],
-    ["info", "信息窗口", "05"],
-    ["watch", "观察窗", "06"],
-    ["settings", "设置", "07"]
+    ["zhudian", "注电基础", "03"],
+    ["job", "求职线", "04"],
+    ["body", "身体", "05"],
+    ["info", "信息窗口", "06"],
+    ["watch", "观察窗", "07"],
+    ["settings", "设置", "08"]
   ];
   const SUBTITLES = {
     today: "每天打开这页 10 分钟，然后关掉。",
     study: "注册电气工程师（基础）· 公共基础 + 专业基础，按小时记账。",
+    zhudian: "注电基础 240 分制 · 132 合格：阶段推进 + 科目计时，考试日期可改。",
     job: "2027 届春招：目标单位、时间线、证书。",
     body: "体重、睡眠、训练——一个不垮的底盘。",
     info: "固定来源、固定时长，看完就关。信息是耗材，不是生活。",
@@ -437,6 +458,7 @@
           '<div class="quick-row"><div class="lbl"><span>学习</span><small>' + fmtNum(todayH) + " 小时" + (todayH >= 2 ? " · 达标" : " · 目标 2 小时") + '</small></div><button class="btn small" type="button" data-nav="study">去学</button></div>' +
           '<div class="quick-row"><div class="lbl"><span>训练</span><small>' + (trained ? "今天已完成" : "今天还没练") + '</small></div><button class="btn small" type="button" data-act="toggle-train">' + (trained ? "取消打卡" : "打卡") + "</button></div>" +
           '<div class="quick-row"><div class="lbl"><span>信息窗口</span><small>' + infoDone + '/3 格 · 10 分钟</small></div><button class="btn small" type="button" data-nav="info">打开</button></div>' +
+          '<div class="quick-row"><div class="lbl"><span>注电基础</span><small>距考试 ' + daysUntil(state.zd.examDate) + ' 天 · 阶段 ' + state.zd.phases.filter((p) => p.done).length + '/' + state.zd.phases.length + '</small></div><button class="btn small" type="button" data-nav="zhudian">打开</button></div>' +
         "</section>" +
         '<section class="card"><div class="card-head"><h3>求职线</h3></div>' +
           '<p class="hero-sub" style="margin-bottom:10px">目标 ' + jobs.length + " 家 · 已投/进行中 " + applied + " 家 · 面试 " + jobs.filter((x) => x.status === "面试").length + " · offer " + jobs.filter((x) => x.status === "offer").length + "</p>" +
@@ -489,6 +511,71 @@
       '<section class="card"><div class="card-head"><h3>最近记录</h3></div>' + (recent
         ? '<div class="table-wrap"><table><thead><tr><th>日期</th><th>科目</th><th>时长</th><th>备注</th><th></th></tr></thead><tbody>' + recent + "</tbody></table></div>"
         : '<p class="empty">还没有记录。先记今天学的那一笔。</p>') + "</section>"
+    );
+  }
+
+  function viewZhudian() {
+    const zd = state.zd;
+    const days = daysUntil(zd.examDate);
+    const logs = state.logs;
+    const total = sum(logs, (l) => l.h);
+    const weekStart = addDays(D(), -6);
+    const week = sum(logs.filter((l) => l.date >= weekStart), (l) => l.h);
+    const doneP = zd.phases.filter((x) => x.done).length;
+    const bySub = {};
+    logs.forEach((l) => { bySub[l.sub] = (bySub[l.sub] || 0) + l.h; });
+    const subjHtml = ["公共基础", "专业基础"].map((g) =>
+      '<div class="card-head" style="margin-top:12px"><h3>' + g + "</h3></div>" +
+      state.subjects.filter((s) => s.group === g).map((s) => {
+        const h = bySub[s.id] || 0;
+        const pct = Math.min(100, Math.round(h / s.target * 100));
+        return '<div class="subj"><span class="name">' + esc(s.name) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtNum(h) + " / " + s.target + ' h</span><button class="btn small" type="button" data-act="quick-study" data-id="' + s.id + '">+1h</button></div>';
+      }).join("")
+    ).join("");
+    const tiers = [
+      ["必拿（第一梯队）", "数学（高数 / 线代 / 概率，约 24 分）· 电路与电磁场 · 电工电子 · 电气工程基础"],
+      ["刷题（第二梯队）", "物理 · 模电 · 数电 · 工程经济 · 法律法规"],
+      ["放弃偏难（第三梯队）", "化学 · 理论力学 · 材料力学 · 流体力学 · 计算机（只背公式）"]
+    ].map((x) => '<div class="quick-row"><div class="lbl"><span>' + x[0] + '</span><small>' + esc(x[1]) + '</small></div></div>').join("");
+    const phaseHtml = zd.phases.map((p) =>
+      '<li class="' + (p.done ? "done" : "") + '"><label><input type="checkbox" data-act="toggle-zd-phase" data-id="' + p.id + '" ' + (p.done ? "checked" : "") + '><span><strong>' + esc(p.label) + '</strong> · ' + esc(p.note) + '</span></label></li>'
+    ).join("");
+    const videos = [
+      ["张工教育 注电专业基础·电气工程基础", "专业基础 · 电气工程基础", "https://www.bilibili.com/video/BV1GL411y7Sb"],
+      ["英之教育 备考 2027 注电基础课程", "全程，一门包两家", "https://www.bilibili.com/video/BV1bvzKBcEhd"],
+      ["备考 2027 注册公共基础精讲班", "公共基础", "https://www.bilibili.com/video/BV1LUBxBFEdt"],
+      ["姜小白 公共基础精讲班", "公共基础", "https://search.bilibili.com/all?keyword=" + encodeURIComponent("姜小白 公共基础 注册电气工程师")],
+      ["汇总索引：工控圈 / 大熊 / 电教中心", "专业基础 / 冲刺", "https://github.com/lbl1988/EE-Exam-Basic"]
+    ].map((v) =>
+      '<div class="quick-row"><div class="lbl"><span>' + esc(v[0]) + '</span><small>' + esc(v[1]) + ' · <a href="' + v[2] + '" target="_blank" rel="noopener">打开</a></small></div></div>'
+    ).join("");
+    const score = Number(zd.score) || 0;
+    const scorePct = Math.min(100, Math.round(score / 240 * 100));
+    const passText = score >= 132 ? "已过 132 合格线（目标 150）" : (score > 0 ? "距 132 合格线还差 " + (132 - Math.round(score)) + " 分（目标 150）" : "还没填模考分");
+    return (
+      '<section class="hero"><p class="kicker">注册电气工程师（基础）· 供配电 / 发输变电</p><h2 class="hero-line">' + days + ' 天后考试。</h2><p class="hero-sub">满分 240，132 合格，成绩长期有效。真题 &gt; 教材；保数学 + 电路 + 电气工程基础 + 法规经济，按阶段推进。</p></section>' +
+      '<div class="grid-3">' +
+        '<div class="card stat"><span class="k">距考试</span><strong>' + days + '<small> 天</small></strong></div>' +
+        '<div class="card stat"><span class="k">本周学习（近 7 天）</span><strong>' + fmtNum(week) + '<small> 小时</small></strong></div>' +
+        '<div class="card stat"><span class="k">累计学习</span><strong>' + fmtNum(total) + '<small> 小时</small></strong></div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<section class="card"><div class="card-head"><h3>学习阶段</h3><span class="hint">' + doneP + "/" + zd.phases.length + ' 已勾</span></div><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + zd.phases.length + '" aria-valuenow="' + doneP + '"><i style="width:' + (zd.phases.length ? Math.round(doneP / zd.phases.length * 100) : 0) + '%"></i></div><ul class="tasks">' + phaseHtml + '</ul></section>' +
+        '<section class="card"><div class="card-head"><h3>取舍与设置</h3></div>' + tiers +
+          '<div class="row-form" style="margin-top:12px;align-items:center"><label class="hint" for="zd-date">考试日期</label><input id="zd-date" type="date" value="' + esc(zd.examDate) + '" data-watch="zd" data-f="examDate"><label class="hint" for="zd-score">最近模考分（/240）</label><input id="zd-score" type="number" min="0" max="240" step="1" value="' + (score || 0) + '" data-watch="zd" data-f="score"></div>' +
+          '<div class="progress" style="margin-top:10px" role="progressbar" aria-valuemin="0" aria-valuemax="240" aria-valuenow="' + score + '"><i style="width:' + scorePct + '%"></i></div><p class="hint" style="margin:6px 0 0">' + passText + '</p>' +
+          '<p class="hint" style="margin:8px 0 0">2027 年考试日期未公布，默认 2027-11-06，公告后改；报名一般 8–9 月。</p></section>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<section class="card"><div class="card-head"><h3>B 站网课</h3><span class="hint">BV 号来自搜索快照，未逐个验证</span></div>' + videos +
+          '<p class="hint" style="margin:8px 0 0">搜索关键词：注册电气工程师 基础 精讲 / 张工教育 专业基础 / 注电 公共基础 姜小白 / 注电 冲刺 大熊</p></section>' +
+        '<section class="card"><div class="card-head"><h3>每周节奏</h3></div>' +
+          '<div class="quick-row"><div class="lbl"><span>在学期间</span><small>每天 1–1.5 小时，周末 3–4 小时</small></div></div>' +
+          '<div class="quick-row"><div class="lbl"><span>入职后（2027.07 起）</span><small>每天 1.5–2 小时</small></div></div>' +
+          '<div class="quick-row"><div class="lbl"><span>每日模板</span><small>早 30 分钟背公式/法规 → 晚 1 小时听课＋刷题 → 周末一套章节题或半套真题</small></div></div>' +
+          '<div class="quick-row"><div class="lbl"><span>铁律</span><small>真题比教材重要；错题本每科只记一句话知识点；不买押题/包过班</small></div></div></section>' +
+      '</div>' +
+      '<section class="card"><div class="card-head"><h3>科目进度</h3><span class="hint">在「学习」页记的时长实时汇总到这里</span></div>' + subjHtml + '</section>'
     );
   }
 
@@ -697,6 +784,7 @@
       let badge = "";
       if (v[0] === "today" && state.tasks.length) badge = state.tasks.filter((t) => t.done).length + "/" + state.tasks.length;
       if (v[0] === "info") badge = Object.keys(state.infoDone).filter((k) => state.infoDone[k]).length + "/3";
+      if (v[0] === "zhudian") badge = daysUntil(state.zd.examDate) + "天";
       return '<button class="nav-btn" type="button" data-nav="' + v[0] + '" ' + (state.view === v[0] ? 'aria-current="page"' : "") + '><span><span class="idx">' + v[2] + "</span> " + v[1] + '</span><span class="badge">' + badge + "</span></button>";
     }).join("");
   }
@@ -708,7 +796,7 @@
     $("page-title").textContent = meta[1];
     $("page-sub").textContent = SUBTITLES[v] || "";
     $("date-badge").textContent = fmtDate(D());
-    const fn = { today: viewToday, study: viewStudy, job: viewJob, body: viewBody, info: viewInfo, watch: viewWatch, settings: viewSettings }[v];
+    const fn = { today: viewToday, study: viewStudy, zhudian: viewZhudian, job: viewJob, body: viewBody, info: viewInfo, watch: viewWatch, settings: viewSettings }[v];
     const main = $("main");
     const sc = main.scrollTop;
     main.innerHTML = fn ? fn() : "";
@@ -765,6 +853,15 @@
 
   function applyWatch(kind, id, field, value) {
     if (kind === "meta") { if (field === "name") state.name = value.trim() || "我"; return; }
+    if (kind === "zd") {
+      if (field === "score") {
+        const n = Number(value);
+        state.zd.score = Number.isFinite(n) ? Math.max(0, Math.min(240, Math.round(n))) : 0;
+      } else {
+        state.zd[field] = value;
+      }
+      return;
+    }
     const arr = kind === "target" ? state.targets : kind === "watch" ? state.watch : kind === "milestone" ? state.milestones : null;
     if (!arr) return;
     const it = arr.find((x) => x.id === id);
@@ -780,8 +877,9 @@
     if (act === "toggle-info") { state.infoDone[el.dataset.id] = el.checked; save(); render(); return; }
     if (act === "toggle-timeline") { const x = state.timeline.find((y) => y.id === el.dataset.id); if (x) { x.done = el.checked; save(); render(); } return; }
     if (act === "toggle-cert") { const x = state.certs.find((y) => y.id === el.dataset.id); if (x) { x.done = el.checked; save(); render(); } return; }
+    if (act === "toggle-zd-phase") { const x = state.zd.phases.find((y) => y.id === el.dataset.id); if (x) { x.done = el.checked; save(); render(); } return; }
     const w = el.dataset.watch;
-    if (w) { applyWatch(w, el.dataset.id, el.dataset.f, el.value); save(); }
+    if (w) { applyWatch(w, el.dataset.id, el.dataset.f, el.value); save(); if (w === "zd") render(); }
   }
 
   function onSubmit(e) {
@@ -875,6 +973,7 @@
         const base = defaultState();
         state = Object.assign(base, o);
         ["tasks", "subjects", "logs", "targets", "certs", "timeline", "weights", "sleeps", "trainings", "watch", "milestones"].forEach((k) => { if (!Array.isArray(state[k])) state[k] = base[k]; });
+        normalizeZd(base);
         ensureDay();
         applyTheme();
         save();

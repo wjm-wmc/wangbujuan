@@ -230,6 +230,15 @@
     ["s14", "专业基础", "数字电子", 20], ["s15", "专业基础", "电气工程基础", 30]
   ].map((x) => ({ id: x[0], group: x[1], name: x[2], target: x[3] }));
 
+  const HEALTH_PLAN_VERSION = "2026-12-31";
+  const HEALTH_PLAN = () => [
+    { id: "fp_h1", name: "阶段 1 · 适应期（第 1–4 周）· 力量 A/B 日", items: "周一 A：高脚杯深蹲 3×10–12 · 哑铃/器械卧推 3×10–12 · 坐姿划船 3×10–12 · 罗马尼亚硬拉 3×10–12 · 平板支撑 3×30–45 秒 · 死虫 2×10/侧 ｜ 周四 B：腿举/箱式深蹲 3×10–12 · 上斜哑铃推胸 3×10–12 · 高位下拉 3×10–12 · 臀桥 3×12 · 哑铃肩推 3×8–12 · 农夫行走 3×30 米 ｜ RIR 3（还能做 3 个时停），全程呼吸不憋气；热身 5 分钟" },
+    { id: "fp_h2", name: "有氧 · 每周 5 次（降压减脂主力）", items: "周二 / 周五 / 周六：快走 / 坡度走 / 椭圆 / 固定单车 / 游泳 30–45 分钟，心率 100–130（微喘、能说整句话）｜ 每天 8000→10000 步 ｜ 不做 HIIT、不空腹长跑、不脱水式训练 ｜ 运动中后补水 500–1000 ml" },
+    { id: "fp_h3", name: "阶段 2 · 力量建立（第 5–8 周）", items: "力量 2–3 次全身，3–4 组 × 8–12 次 ｜ 加负荷顺序：加次数 → 加组 → 加一点重量，不急着上大重量 ｜ 有氧仍每周 5 次（1–2 次换坡度走 20–30 分钟）｜ 在家自测血压持续 ≥140/90 先减强度、别硬加量" },
+    { id: "fp_h4", name: "阶段 3 · 强化（第 9–12 周）", items: "力量 3 次 × 8–12 次 3 组 ｜ 第 12 周减量周（组数 −40%、重量 −10%）｜ 有氧不变；体重 <90 kg 且无关节痛可加一次 40 分钟坡度快走 ｜ 仍不做 HIIT、不憋气" },
+    { id: "fp_h5", name: "饮食红线 + 复查（高尿酸/结石/脂肪肝/血压）", items: "约 2000–2100 kcal ｜ 蛋白 110–130 g（低脂奶 300–500 ml、鸡蛋、豆腐、适量禽肉；红肉 ≤2 次/周）｜ 水 2.5–3 L ｜ 盐 <5 g ｜ 禁酒、含糖饮料/果汁/奶茶、动物内脏、浓肉汤/骨头汤/火锅汤、沙丁鱼/凤尾鱼/带壳海鲜 ｜ 肌酸暂不用、不大量维 C ｜ 每周 −0.5~−0.8 kg，6 个月 100→90–92 kg，12 个月 82–86 kg ｜ 血压家庭自测 7 天；2–4 周复查尿酸，补查血糖/糖化/血脂；肝功+腹部超声 3–6 个月；泌尿系超声 6–12 个月（详见 任务/健身/训练饮食方案_100kg.md）" }
+  ];
+
   const defaultState = () => {
     const d = D();
     return {
@@ -245,7 +254,7 @@
         { id: "m2", label: "注电报名（2027.07 中）", date: "2027-07-15" },
         { id: "m3", label: "注电基础考试（2027.11）", date: "2027-11-06" }
       ],
-      goals: { zuodianH: 1.5, langMin: 15, hobbyMin: 15, readPages: 10, spiritMin: 10, fitnessWeek: 4 },
+      goals: { zuodianH: 1.5, langMin: 15, hobbyMin: 15, readPages: 10, spiritMin: 10, fitnessWeek: 5 },
       habits: {},
       subjects: SUBJECTS,
       logs: [],
@@ -253,16 +262,13 @@
       sleeps: [],
       trainings: [],
       fitness: {
-        goalKg: "",
-        target: "增肌 / 减脂 / 保持（选一个写这里）",
-        stage: "第 1 月 · 适应期",
+        planVersion: HEALTH_PLAN_VERSION,
+        goalKg: "85",
+        target: "减脂（有氧为主 + 力量保肌）· 控尿酸、血压、脂肪肝",
+        stage: "第 1–4 周 · 适应期",
         progress: 0,
-        note: "",
-        plan: [
-          { id: "fp1", name: "周一 / 周四 · 下肢", items: "深蹲 3×10 · 箭步蹲 3×10 · 提踵 2×15" },
-          { id: "fp2", name: "周二 / 周五 · 上肢推拉", items: "俯卧撑 3×10 · 弹力带划船 3×12 · 肩推 3×10" },
-          { id: "fp3", name: "周三 / 周末 · 有氧 + 核心", items: "快走 / 慢跑 30 分钟 · 平板支撑 3×40 秒" }
-        ]
+        note: "2026-12-31 体检版：尿酸 636 / 血压 139-89 / 脂肪肝 / 双肾小结石；速度 −0.5~0.8 kg/周，详见 任务/健身/训练饮食方案_100kg.md",
+        plan: HEALTH_PLAN()
       },
       languages: [
         { id: "l1", name: "英语", level: "待评估", target: "日常听说 + 看懂技术文档", note: "每天 15 分钟：听 8 分钟 + 跟读 5 分钟 + 单词 2 分钟" }
@@ -322,6 +328,18 @@
     if (!["today", "zhudian", "body", "lang", "hobby", "books", "startup", "spirit", "settings"].includes(state.view)) state.view = "today";
   }
 
+  function applyHealthPlan(silent) {
+    const f = state.fitness;
+    f.planVersion = HEALTH_PLAN_VERSION;
+    f.plan = HEALTH_PLAN();
+    f.goalKg = "85";
+    f.target = "减脂（有氧为主 + 力量保肌）· 控尿酸、血压、脂肪肝";
+    f.stage = "第 1–4 周 · 适应期";
+    f.note = "2026-12-31 体检版：尿酸 636 / 血压 139-89 / 脂肪肝 / 双肾小结石；速度 −0.5~0.8 kg/周，详见 任务/健身/训练饮食方案_100kg.md";
+    state.goals.fitnessWeek = 5;
+    if (!silent) { save(); render(); toast("已载入体检版训练计划"); }
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -331,6 +349,7 @@
           const base = defaultState();
           state = Object.assign(base, o);
           normalize(base);
+          if (state.fitness.planVersion !== HEALTH_PLAN_VERSION) { applyHealthPlan(true); save(); }
           return;
         }
       }
@@ -589,7 +608,7 @@
         '<div class="card stat"><span class="k">最近睡眠</span><strong>' + (lastSleep ? fmtNum(lastSleep.h) : "—") + '<small> 小时</small></strong></div>' +
         '<div class="card stat"><span class="k">本周训练</span><strong>' + trainWeek + '<small> / ' + state.goals.fitnessWeek + ' 次</small></strong></div>' +
       "</div>" +
-      '<section class="card"><div class="card-head"><h3>健身目标与进度</h3><span class="hint"><button class="btn small" type="button" data-act="open" data-kind="fitness">修改目标</button><button class="btn small" type="button" data-act="toggle-train">' + (trainedToday ? "今日已练（取消）" : "今日训练打卡") + '</button></span></div>' +
+      '<section class="card"><div class="card-head"><h3>健身目标与进度</h3><span class="hint"><button class="btn small" type="button" data-act="load-health">载入体检版计划</button><button class="btn small" type="button" data-act="open" data-kind="fitness">修改目标</button><button class="btn small" type="button" data-act="toggle-train">' + (trainedToday ? "今日已练（取消）" : "今日训练打卡") + '</button></span></div>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (Number(f.progress) || 0) + '"><i style="width:' + Math.max(0, Math.min(100, Number(f.progress) || 0)) + '%"></i></div>' +
         '<p class="hint">进行程度 ' + Math.max(0, Math.min(100, Math.round(Number(f.progress) || 0))) + '% · ' + esc(f.note || "") + '</p>' +
         '<div class="card-head" style="margin-top:12px"><h3>训练计划</h3><span class="hint">' + planCount + ' 项 <button class="btn small" type="button" data-act="open" data-kind="plan">＋ 加一项</button></span></div>' +
@@ -1006,6 +1025,10 @@
       if (i >= 0) state.trainings.splice(i, 1);
       else state.trainings.push({ id: nid(), date, type: "训练" });
       save(); render(); return;
+    }
+    if (act === "load-health") {
+      if (window.confirm("将把训练计划替换为 2026-12-31 体检版（3 阶段 + 有氧 + 饮食红线），并更新目标/阶段；体重、睡眠、训练记录保留。继续？")) applyHealthPlan();
+      return;
     }
     if (act === "export") { doExport(); return; }
     if (act === "reset") {

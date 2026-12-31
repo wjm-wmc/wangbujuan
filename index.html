@@ -302,7 +302,8 @@
     if (!state.infoDone || typeof state.infoDone !== "object") state.infoDone = base.infoDone;
     if (typeof state.idc !== "number") state.idc = 100;
     if (state.view === "job" || state.view === "study") state.view = "today";
-    if (!["today", "zhudian", "body", "lang", "hobby", "books", "startup", "spirit", "info", "watch", "settings"].includes(state.view)) state.view = "today";
+    if (state.view === "info" || state.view === "watch") state.view = "startup";
+    if (!["today", "zhudian", "body", "lang", "hobby", "books", "startup", "spirit", "settings"].includes(state.view)) state.view = "today";
   }
 
   function load() {
@@ -465,7 +466,7 @@
           '<div class="quick-row"><div class="lbl"><span>健身</span><small>本周 ' + wk.train + " / " + state.goals.fitnessWeek + ' 次</small></div><button class="btn small" type="button" data-nav="body">身体</button></div>' +
           '<div class="quick-row"><div class="lbl"><span>读书 / 创业</span><small>读完 ' + wk.read + " 本 · 新想法 " + wk.ideas + ' 条</small></div><button class="btn small" type="button" data-nav="books">读书</button><button class="btn small" type="button" data-nav="startup">创业</button></div>' +
           '<div class="quick-row"><div class="lbl"><span>精神世界</span><small>' + (state.spiritLogs.some((s) => s.date === D()) ? "今天已记" : "今天还没记") + '</small></div><button class="btn small" type="button" data-nav="spirit">打开</button></div>' +
-          '<div class="quick-row"><div class="lbl"><span>信息窗口</span><small>' + Object.keys(state.infoDone).filter((k) => state.infoDone[k]).length + '/3 格 · 10 分钟</small></div><button class="btn small" type="button" data-nav="info">打开</button></div>' +
+          '<div class="quick-row"><div class="lbl"><span>信息窗口</span><small>' + Object.keys(state.infoDone).filter((k) => state.infoDone[k]).length + '/3 格 · 10 分钟</small></div><button class="btn small" type="button" data-nav="startup">去创业页</button></div>' +
         "</section>" +
       "</div>"
     );
@@ -709,7 +710,18 @@
         '<div class="card stat"><span class="k">落地</span><strong>' + (counts["落地"] || 0) + '<small> 条</small></strong></div>' +
       "</div>" +
       '<section class="card"><div class="card-head"><h3>想法</h3><span class="hint"><button class="btn small" type="button" data-act="open" data-kind="idea">＋ 记一个新想法</button></span></div>' +
-        '<div class="stack">' + (cards || '<p class="hint">还没有想法。想到什么就先记一句。</p>') + "</div></section>"
+        '<div class="stack">' + (cards || '<p class="hint">还没有想法。想到什么就先记一句。</p>') + "</div></section>" +
+      '<section class="card"><div class="card-head"><h3>信息源 / 信息窗口（固定 10 分钟）</h3><span class="hint">' + Object.keys(state.infoDone).filter((k) => state.infoDone[k]).length + '/3 格 · ' + (state.infoDate || D()) + '</span></div>' +
+        '<p class="hint" style="margin-bottom:2px">每天自动生成的日报都在 <a href="../../任务/信息源日报/" target="_blank" rel="noopener">任务/信息源日报/</a> 里，先看它，再看这 10 分钟。</p>' +
+        [["news", "新闻", "看 5 分钟：只扫标题，不点进去吵架"], ["hot", "热搜", "3 分钟：知道大家在说什么就行"], ["market", "行情", "2 分钟：看下面的观察窗，不交易"]].map((k) =>
+          '<label class="habit ' + (state.infoDone[k[0]] ? "done" : "") + '" style="margin-top:6px"><input type="checkbox" data-act="toggle-info" data-id="' + k[0] + '" ' + (state.infoDone[k[0]] ? "checked" : "") + '><span><strong>' + k[1] + '</strong><small>' + k[2] + '</small></span></label>'
+        ).join("") +
+        '<form class="row-form" id="info-form"><input type="text" id="info-note" maxlength="120" placeholder="今天看到的一句值得记的话（可不写）" value="' + esc(state.infoNote || "") + '" aria-label="信息笔记"><button class="btn primary" type="submit">记下</button></form></section>' +
+      '<section class="card"><div class="card-head"><h3>观察窗（手动填写，不接行情）</h3><span class="hint"><button class="btn small" type="button" data-act="open" data-kind="watch">＋ 加一项</button></span></div>' +
+        '<div class="stack">' + (state.watch.map((w) =>
+          '<div class="item"><div class="item-head"><strong>' + esc(w.name) + '</strong><span><button class="btn small" type="button" data-act="open" data-kind="watch" data-id="' + w.id + '">改</button><button class="icon-btn" type="button" data-act="del" data-kind="watch" data-id="' + w.id + '" aria-label="删除">×</button></span></div>' +
+          '<p>' + (w.value ? "数值：" + esc(w.value) : "数值：—") + (w.chg ? " · 变化：" + esc(w.chg) : "") + '</p>' + (w.note ? '<p>' + esc(w.note) + '</p>' : '') + '</div>'
+        ).join("") || '<p class="hint">还没有观察项。</p>') + "</div></section>"
     );
   }
 
@@ -890,9 +902,7 @@
     ["books", "读书", "06"],
     ["startup", "创业", "07"],
     ["spirit", "精神世界", "08"],
-    ["info", "信息窗口", "09"],
-    ["watch", "观察窗", "10"],
-    ["settings", "设置", "11"]
+    ["settings", "设置", "09"]
   ];
   const SUBTITLES = {
     today: "每天打开 5 分钟：打卡 → 看三件事 → 关掉去做。",
@@ -901,10 +911,8 @@
     lang: "外语：每天一点点，记分钟。",
     hobby: "爱好：口琴 / 跳舞 / 按摩手法——只负责开心。",
     books: "读书：每天 10 页，读完一本算一本。",
-    startup: "创业：想法记事本，先记下来再筛。",
+    startup: "创业：想法记事本 + 信息源/信息窗口/观察窗——先看、再记、再筛。",
     spirit: "精神世界：心情、精力、一句话复盘。",
-    info: "固定来源、固定时长，看完就关。信息是耗材，不是生活。",
-    watch: "手动填写的观察窗——不接行情，不追涨跌。",
     settings: "数据只存在这台电脑的浏览器里（localStorage）。"
   };
 

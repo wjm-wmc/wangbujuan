@@ -79,7 +79,7 @@
   .hero-sub { margin: 0; color: var(--muted); font-size: 13px; max-width: 62ch; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } #app { grid-template-columns: 1fr; } #side { display: none; } }
+
   .stat { display: flex; flex-direction: column; gap: 4px; }
   .stat .k { color: var(--muted); font-size: 12px; }
   .stat strong { font-family: var(--serif); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -150,8 +150,23 @@
   .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   a { color: var(--accent); }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
-</style>
-</head>
+  #mnav { display: none; gap: 6px; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; -webkit-overflow-scrolling: touch; }
+  #mnav .nav-btn { flex: none; white-space: nowrap; padding: 6px 10px; }
+  #mnav .nav-btn .idx { display: none; }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .habit-list { grid-template-columns: 1fr; }
+    #app { grid-template-columns: 1fr; }
+    #side { display: none; }
+    #mnav { display: flex; }
+    header { padding: 10px 14px 8px; }
+    header h1 { font-size: 18px; }
+    main { padding: 14px 14px 44px; }
+    .quick-row { flex-wrap: wrap; }
+    .hero { padding: 16px 14px; }
+    .hero-line { font-size: 20px; }
+    html, body { overflow-x: hidden; }
+  }
+</style></head>
 <body>
 <div id="app">
   <aside id="side">
@@ -173,6 +188,7 @@
         <button class="btn small" type="button" data-act="toggle-theme" data-theme-btn>切换浅色</button>
       </div>
     </header>
+    <div id="mnav" aria-label="页面"></div>
     <main id="main"></main>
   </div>
 </div>
@@ -917,15 +933,17 @@
   };
 
   function renderNav() {
-    $("nav").innerHTML = VIEWS.map((v) => {
+    const html = VIEWS.map((v) => {
       let badge = "";
       if (v[0] === "today" && state.tasks.length) badge = state.tasks.filter((t) => t.done).length + "/" + state.tasks.length;
-      if (v[0] === "info") badge = Object.keys(state.infoDone).filter((k) => state.infoDone[k]).length + "/3";
       if (v[0] === "zhudian") badge = daysUntil(state.zd.examDate) + "天";
       if (v[0] === "books") badge = state.books.filter((b) => b.status === "在读").length ? state.books.filter((b) => b.status === "在读").length + "本" : "";
       if (v[0] === "startup") badge = state.startup.length ? state.startup.length + "条" : "";
       return '<button class="nav-btn" type="button" data-nav="' + v[0] + '" ' + (state.view === v[0] ? 'aria-current="page"' : "") + '><span><span class="idx">' + v[2] + "</span> " + v[1] + '</span><span class="badge">' + badge + "</span></button>";
     }).join("");
+    $("nav").innerHTML = html;
+    const m = $("mnav");
+    if (m) m.innerHTML = html;
   }
 
   function applyTheme() {
